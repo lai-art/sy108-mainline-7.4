@@ -8,6 +8,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from workspace import PROJECT, OPENWRT, LINUX, IMAGE, docker, run
@@ -20,7 +21,19 @@ def checkout(url, commit, destination, ref=None):
     destination.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['git', 'init', str(destination)], check=True)
     subprocess.run(['git', '-C', str(destination), 'remote', 'add', 'origin', url], check=True)
-    subprocess.run(['git', '-C', str(destination), 'fetch', '--depth=1', '--no-tags', 'origin', ref or commit], check=True)
+    # Upstream mirrors occasionally drop a connection mid-fetch; retry with a
+    # short backoff instead of failing the whole image build.
+    for attempt in range(1, 4):
+        result = subprocess.run(
+            ['git', '-C', str(destination), 'fetch', '--depth=1', '--no-tags', 'origin', ref or commit],
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+        )
+        if result.returncode == 0:
+            break
+        print(f'fetch attempt {attempt} failed: {result.stderr.decode(errors="replace")[-400:]}', flush=True)
+        time.sleep(10 * attempt)
+    else:
+        raise SystemExit(f'Unable to fetch {commit} from {url}')
     subprocess.run(['git', '-C', str(destination), 'checkout', '--detach', commit], check=True)
 
 

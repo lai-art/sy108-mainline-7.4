@@ -1,5 +1,5 @@
 {
-  "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
+  "repo": "https://github.com/torvalds/linux.git",
   "upstream_tag": "v7.4-rc6",
   "upstream_commit": "292ac9b693fa0ccb541abb54c60a8507507ce364",
   "platform_patch": "integration/kernel/sy108-7.4-platform.patch",
