@@ -1,0 +1,150 @@
+name: build-firmware
+
+# The SY108 images are arm64/musl. The build tree is driven by the shared
+# container in containers/, so the runner has to run an arm64 image.
+# GitHub's native arm64 runners match the container platform and avoid the
+# qemu emulation that makes x86 runs unusably slow.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A full firmware build compiles the kernel from source and takes a long
+  # time. Cancelling an in-flight build on every push wastes that work.
+  cancel-in-progress: false
+
+env:
+  ARTIFACT_PREFIX: sy108
+
+jobs:
+  # Both profiles must carry the SAME timestamp so a main/recovery pair never
+  # straddles a minute boundary and ends up with different names.
+  meta:
+    name: build-metadata
+    runs-on: ubuntu-latest
+    outputs:
+      build_stamp: ${{ steps.stamp.outputs.value }}
+      build_id: ${{ steps.stamp.outputs.build_id }}
+    steps:
+      - name: Build timestamp (UTC+8)
+        id: stamp
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          echo "value=$(date -u -d '+8 hours' +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
+          if [ "$REF_TYPE" = "tag" ]; then
+            echo "build_id=$REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            echo "build_id=auto" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: meta
+    name: build-${{ matrix.profile }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    env:
+      SY108_JOBS: 4
+      BUILD_STAMP: ${{ needs.meta.outputs.build_stamp }}
+      SY108_BUILD_ID: ${{ needs.meta.outputs.build_id }}
+      SY108_MEMORY: 8g
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [main, recovery]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Cache build tree and downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            out/openwrt-build
+            out/downloads
+            out/ccache
+          # Hash every input that changes the image so a package/config/tool
+          # change forces a cache miss instead of silently reusing a stale
+          # package scan.
+          key: sy108-7.4-${{ matrix.profile }}-${{ hashFiles('manifests/*.json', 'integration/openwrt/**', 'packages/**', 'configs/**', 'tools/**', 'containers/**') }}
+
+      - name: Prepare builder image
+        run: docker build -t sy108-build:7.4 containers/
+
+      - name: Bootstrap build tree
+        run: |
+          python3 tools/bootstrap.py
+
+      - name: Build ${{ matrix.profile }} firmware
+        run: |
+          set -o pipefail
+          python3 tools/build/firmware.py ${{ matrix.profile }} --jobs 4 2>&1 | tee build-${{ matrix.profile }}.log
+
+      # GitHub withholds runner logs for repository admins in some setups, so
+      # persist the build log on failure for diagnosis.
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_PREFIX }}-build-log-${{ matrix.profile }}-${{ env.BUILD_STAMP }}
+          path: build-${{ matrix.profile }}.log
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifact/${{ matrix.profile }}
+          cp -a out/images/${{ matrix.profile }}/. artifact/${{ matrix.profile }}/
+          cd artifact/${{ matrix.profile }}
+          sha256sum * > SHA256SUMS || true
+
+      # A stale build-tree cache can silently drop a package that was just
+      # added under packages/: defconfig reuses the old package index, so the
+      # new CONFIG_PACKAGE_<name>=y line vanishes while the build still turns
+      # green. Refuse to publish an image whose openwrt.config is missing any
+      # package the profile asks for.
+      - name: Verify requested packages survived defconfig
+        run: |
+          src="configs/openwrt-${{ matrix.profile }}.config"
+          built="artifact/${{ matrix.profile }}/openwrt.config"
+          [ -f "$built" ] || { echo "::error::$built missing"; exit 1; }
+          fail=0
+          while IFS= read -r line; do
+            case "$line" in
+              CONFIG_PACKAGE_*=y)
+                sym="${line%%=*}"
+                grep -qx "${sym}=y" "$built" || {
+                  echo "::error::$sym requested in $src but missing from built config"
+                  fail=1
+                }
+                ;;
+            esac
+          done < "$src"
+          exit $fail
+
+      # The vendor MCU driver and its IAP tool are the point of this line;
+      # make a silent config regression fail the build instead of shipping.
+      - name: Verify MCU driver and IAP tool are in the image
+        if: matrix.profile == 'main'
+        run: |
+          cfg="artifact/${{ matrix.profile }}/openwrt.config"
+          grep -qx "CONFIG_SY108_MCU=y" "$cfg" || { echo "::error::CONFIG_SY108_MCU missing"; exit 1; }
+          grep -qx "CONFIG_PACKAGE_udx-mcu=y" "$cfg" || { echo "::error::udx-mcu package missing"; exit 1; }
+
+      - name: Upload ${{ matrix.profile }} artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_PREFIX }}-${{ matrix.profile }}-${{ env.BUILD_STAMP }}
+          path: artifact/${{ matrix.profile }}
+          retention-days: 30
+          if-no-files-found: error
