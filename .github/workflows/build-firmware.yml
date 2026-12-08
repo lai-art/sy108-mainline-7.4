@@ -131,12 +131,17 @@ jobs:
 
       # The vendor MCU driver and its IAP tool are the point of this line;
       # make a silent config regression fail the build instead of shipping.
+      # Kernel symbols never appear in the root openwrt.config, so check the
+      # kernel .config, the built object and the staging rootfs directly.
       - name: Verify MCU driver and IAP tool are in the image
         if: matrix.profile == 'main'
         run: |
-          cfg="artifact/${{ matrix.profile }}/openwrt.config"
-          grep -qx "CONFIG_SY108_MCU=y" "$cfg" || { echo "::error::CONFIG_SY108_MCU missing"; exit 1; }
-          grep -qx "CONFIG_PACKAGE_udx-mcu=y" "$cfg" || { echo "::error::udx-mcu package missing"; exit 1; }
+          kd=$(ls -d out/openwrt-build/build_dir/target-*/linux-sprd_udx710/linux-7.4.0)
+          grep -qx "CONFIG_SY108_MCU=y" "$kd/.config" || { echo "::error::CONFIG_SY108_MCU missing from kernel config"; exit 1; }
+          [ -f "$kd/drivers/iio/adc/sy108-mcu.o" ] || { echo "::error::sy108-mcu driver object missing"; exit 1; }
+          root=$(ls -d out/openwrt-build/build_dir/target-*/root-sprd)
+          [ -f "$root/usr/sbin/udx710-mcu" ] || { echo "::error::udx710-mcu missing from staging rootfs"; exit 1; }
+          echo "MCU driver built and udx710-mcu staged into rootfs"
 
       - name: Upload ${{ matrix.profile }} artifacts
         uses: actions/upload-artifact@v4
