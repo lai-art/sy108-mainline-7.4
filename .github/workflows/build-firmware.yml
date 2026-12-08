@@ -78,9 +78,6 @@ jobs:
           # package scan.
           key: sy108-7.4-${{ matrix.profile }}-${{ hashFiles('manifests/*.json', 'integration/openwrt/**', 'packages/**', 'configs/**', 'tools/**', 'containers/**') }}
 
-      - name: Prepare builder image
-        run: docker build -t sy108-build:7.4 containers/
-
       - name: Bootstrap build tree
         run: |
           python3 tools/bootstrap.py
