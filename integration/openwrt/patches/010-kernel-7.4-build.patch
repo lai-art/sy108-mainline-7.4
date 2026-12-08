@@ -17,7 +17,7 @@ index 5ccc21cde6..7439646a2d 100644
  	$(if $(findstring c,$(OPENWRT_VERBOSE)),V=1,V='') \
  	$(if $(PKG_BUILD_ID),LDFLAGS_MODULE=--build-id=0x$(PKG_BUILD_ID)) \
 -	cmd_syscalls= \
-+	$(if $(filter 7.3,$(KERNEL_PATCHVER)),,cmd_syscalls=) \
++	$(if $(filter 7.4,$(KERNEL_PATCHVER)),,cmd_syscalls=) \
  	$(if $(__package_mk),KBUILD_EXTRA_SYMBOLS="$(wildcard $(PKG_SYMVERS_DIR)/*.symvers)")
  
  ifneq (,$(KERNEL_CC))
@@ -64,8 +64,8 @@ index 869601eb70..e39ceccd9b 100644
    KCONFIG:=CONFIG_CRYPTO_CRC32C
 -  FILES:=$(LINUX_DIR)/crypto/crc32c_generic.ko
 -  AUTOLOAD:=$(call AutoLoad,04,crc32c_generic,1)
-+  FILES:=$(LINUX_DIR)/crypto/$(if $(filter 7.3,$(KERNEL_PATCHVER)),crc32c-cryptoapi,crc32c_generic).ko
-+  AUTOLOAD:=$(call AutoLoad,04,$(if $(filter 7.3,$(KERNEL_PATCHVER)),crc32c-cryptoapi,crc32c_generic),1)
++  FILES:=$(LINUX_DIR)/crypto/crc32c-cryptoapi.ko
++  AUTOLOAD:=$(call AutoLoad,04,crc32c-cryptoapi,1)
    $(call AddDepends/crypto)
  endef
  
@@ -81,10 +81,10 @@ index af445c84a1..64f8a6b5a9 100644
 -  DEPENDS:=+kmod-crypto-crc32c
 -  FILES:=$(LINUX_DIR)/lib/libcrc32c.ko
 -  AUTOLOAD:=$(call AutoProbe,libcrc32c)
-+  KCONFIG:=$(if $(filter 7.3,$(KERNEL_PATCHVER)),CONFIG_CRC32,CONFIG_LIBCRC32C)
-+  DEPENDS:=$(if $(filter 7.3,$(KERNEL_PATCHVER)),,+kmod-crypto-crc32c)
-+  FILES:=$(LINUX_DIR)/lib/$(if $(filter 7.3,$(KERNEL_PATCHVER)),crc/crc32,libcrc32c).ko
-+  AUTOLOAD:=$(call AutoProbe,$(if $(filter 7.3,$(KERNEL_PATCHVER)),crc32,libcrc32c))
++  KCONFIG:=CONFIG_CRC32
++  DEPENDS:=
++  FILES:=$(LINUX_DIR)/lib/crc/crc32.ko
++  AUTOLOAD:=$(call AutoProbe,crc32)
  endef
  
  define KernelPackage/lib-crc32c/description

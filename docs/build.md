@@ -1,12 +1,12 @@
 # 构建维护
 
-外部源码版本与校验信息集中在 `manifests/kernel.json`、`manifests/openwrt.json` 及 `integration/openwrt/feeds.conf`。当前基线为 Linux v7.3 与 OpenWrt v25.12.5。
+外部源码版本与校验信息集中在 `manifests/kernel.json`、`manifests/openwrt.json` 及 `integration/openwrt/feeds.conf`。当前基线为 Linux v7.4（v7.4-rc6）与 OpenWrt v25.12.5。
 
 ## 构建树初始化
 
 `tools/bootstrap.py` 负责准备 OpenWrt 构建树：
 1. 浅拉取 `manifests/openwrt.json` 锁定的 OpenWrt 官方提交；
-2. 按 `integration/openwrt/series` 顺序应用板级补丁（Linux 7.3 兼容、target 内核版本支持、`procd` 状态修复及 `sysupgrade` 板级钩子）；
+2. 按 `integration/openwrt/series` 顺序应用板级补丁（Linux 7.4 兼容、target 内核版本支持、`procd` 状态修复及 `sysupgrade` 板级钩子）；
 3. 同步 `integration/openwrt/target/` 与本地 `packages/` feed。
 
 重复运行 `bootstrap.py` 会复用已有 `out/openwrt-build`，仅同步 target 与内核清单，保留已编译工具链与包缓存。
@@ -15,7 +15,7 @@
 
 本仓库内的 `components/` 与 `packages/` 直接由本地源码树参与构建；`linux-udx710` 内核源码则通过 `manifests/kernel.json` 锁定仓库地址与提交哈希。更新内核时，保持 `manifests/kernel.json` 中的 `version`、上游标签和提交、本地合并提交、归档名及 SHA-256 一致；导出目录和 OpenWrt 内核版本由 `version` 派生。`tools/build/kernel-source.py` 导出锁定提交并校验归档，同时更新构建树的 `LINUX_KERNEL_HASH`。
 
-Linux v7.3 的合并以官方 v7.3-rc7 为三方合并基线。仓库原先导入的 rc7 根提交与该官方提交的 Git tree 完全一致，合并保留本地系列并建立正式上游祖先关系。AUDCP 实验接入不在当前内核树中；MCDT 的 ROC1 适配及 Binding 单独保留。
+Linux v7.4 的合并以官方 v7.4-rc6 为基线。内核仓库直接以该官方标签为根提交，UDX710/SY108 平台改动以单个提交叠加其上，不携带 7.3 时期的板级补丁系列。原厂 `sy108_mcu` 驱动（含 `/dev/sy108_mcu` LDROM IAP 通道、extcon 角色上报与 IIO ADC）已直接进入内核树。
 
 ## 单树双配置构建
 

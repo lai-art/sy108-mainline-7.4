@@ -1,10 +1,12 @@
-# sy108-mainline
+# sy108-mainline（Linux 7.4）
 
 面向 Soyealink SY108 5G通信壳（紫光展锐 UDX710 SoC）的 OpenWrt 平台集成与用户态服务仓库，提供主系统、独立 RAM Recovery、原生 CP/NV 基带服务、蜂窝网络接入及 AT/短信管理支持。
 
+本仓库为 **Linux 7.4 适配线**，与 7.3 主线相互独立：内核基线为官方 v7.4-rc6，内核源码见配套的 `linux-udx710-7.4` 仓库。
+
 项目由三个仓库组成：
-- `sy108-mainline`：用户态服务、OpenWrt target/feed 集成与构建脚本
-- `linux-udx710`：UDX710/SY108 内核驱动、设备树与配置
+- `sy108-mainline-7.4`：用户态服务、OpenWrt target/feed 集成与构建脚本
+- `linux-udx710-7.4`：UDX710/SY108 内核驱动、设备树与配置（v7.4 基线）
 - `sy108-uboot-spl`：SPL 与 U-Boot 启动器源码及构建环境
 
 OpenWrt 源码由构建脚本从官方固定提交拉取并应用板级补丁。

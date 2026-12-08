@@ -35,4 +35,14 @@ ADC3..5 通过 IIO `in_voltage3_raw`、`in_voltage4_raw`、`in_voltage5_raw` 暴
 
 电源事件可以早于用户态到达，驱动保留待处理请求。电源 ACK 仅在确有请求且系统进入关机阶段时发送，位于 UART device shutdown 之前；普通 restart 不发送该 ACK。USB ACK 在驱动内完成一次，用户态接收 uevent 后排队执行重连。
 
-MCU GPIO、休眠、Nearby、主动断电、Modem 供电及 MCU 固件升级没有正式用户接口。UART transport 为内建设备，不提供独立热重载或驱动解绑操作。
+MCU GPIO、休眠、Nearby、主动断电与 Modem 供电没有独立的 sysfs 接口；这些能力由原厂 MCU 驱动经 ioctl 暴露。
+
+## 原厂 MCU 驱动扩展
+
+Linux 7.4 线直接使用板厂提供的 `drivers/iio/adc/sy108-mcu.c`，在原来自研驱动的 serdev/IIO 基础上增加：
+
+- `/dev/sy108_mcu`（misc 设备），提供 `SY108_MCU_IOC_CMD`、`SY108_MCU_IOC_IAP_ENTER`、`SY108_MCU_IOC_IAP_XFER`、`SY108_MCU_IOC_IAP_EXIT`、`SY108_MCU_IOC_GET_INFO` ioctl。`IAP_*` 是进入 MCU LDROM 刷机/备份通道的唯一入口。
+- extcon 角色上报（`EXTCON_USB` / `EXTCON_USB_HOST`），Type-C 角色事件不再依赖 uevent 转发。
+- 双口 Type-C（dual-sink）协商、PD 合同与 VBUS 控制，通过 `SY108_MCU_ROLE_OP_*` 子操作下发。
+
+配套用户态工具为 `packages/udx-mcu`，安装到 `/usr/sbin/udx710-mcu`，默认随镜像构建。UART transport 仍为内建设备，不提供独立热重载或驱动解绑操作。

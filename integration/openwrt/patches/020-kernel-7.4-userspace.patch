@@ -7,8 +7,8 @@ index 36fcde8429..6838532087 100644
  	--without-libselinux
  
 +# Keep strace's decoders and their UAPI structures from the same release.
-+# Linux 7.3 repurposes io_uring_buf_reg reserved fields unknown to strace 6.17.
-+ifeq ($(KERNEL_PATCHVER),7.3)
++# Linux 7.4 repurposes io_uring_buf_reg reserved fields unknown to strace 6.17.
++ifeq ($(KERNEL_PATCHVER),7.4)
 +CONFIGURE_ARGS += --enable-bundled=yes
 +endif
 +
