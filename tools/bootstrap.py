@@ -13,15 +13,37 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / 'lib'))
 from workspace import PROJECT, OPENWRT, LINUX, IMAGE, docker, run
 
 
-def checkout(url, commit, destination):
+def checkout(url, commit, destination, ref=None):
     if destination.exists():
         subprocess.run(['git', '-C', str(destination), 'cat-file', '-e', commit + '^{commit}'], check=True)
         return
     destination.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['git', 'init', str(destination)], check=True)
     subprocess.run(['git', '-C', str(destination), 'remote', 'add', 'origin', url], check=True)
-    subprocess.run(['git', '-C', str(destination), 'fetch', '--depth=1', '--no-tags', 'origin', commit], check=True)
+    subprocess.run(['git', '-C', str(destination), 'fetch', '--depth=1', '--no-tags', 'origin', ref or commit], check=True)
     subprocess.run(['git', '-C', str(destination), 'checkout', '--detach', commit], check=True)
+
+
+def apply_platform(kernel):
+    """Apply the platform patch on top of the pinned upstream kernel tag."""
+    patch_rel = kernel.get('platform_patch')
+    if not patch_rel:
+        return
+    patch = PROJECT / patch_rel
+    applied = subprocess.run(
+        ['git', '-C', str(LINUX), 'apply', '--reverse', '--check', str(patch)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    ).returncode == 0
+    if applied:
+        return
+    subprocess.run(['git', '-C', str(LINUX), 'apply', str(patch)], check=True)
+    subprocess.run(['git', '-C', str(LINUX), 'add', '-A'], check=True)
+    subprocess.run(
+        ['git', '-C', str(LINUX), '-c', 'user.name=sy108', '-c', 'user.email=sy108@localhost',
+         'commit', '-q', '-m', 'platform: SY108 UDX710 support for Linux 7.4'],
+        check=True,
+    )
 
 
 def main():
@@ -31,10 +53,13 @@ def main():
     p.add_argument('--skip-container', action='store_true')
     a = p.parse_args()
     kernel = json.loads((PROJECT / 'manifests/kernel.json').read_text())
-    linux_url = a.linux_url or kernel.get('repo')
+    linux_url = a.linux_url or kernel.get('repo') or kernel.get('upstream')
     if not LINUX.exists() and not linux_url:
         p.error('Provide --linux-url or set SY108_LINUX to the Linux checkout')
-    checkout(linux_url, kernel['commit'], LINUX)
+    linux_commit = kernel.get('upstream_commit') or kernel['commit']
+    linux_ref = f"refs/tags/{kernel['upstream_tag']}" if kernel.get('upstream_tag') else None
+    checkout(linux_url, linux_commit, LINUX, linux_ref)
+    apply_platform(kernel)
     subprocess.run([sys.executable, str(PROJECT / 'tools/build/kernel-source.py')], check=True)
     lock = json.loads((PROJECT / 'manifests/openwrt.json').read_text())
     integration = PROJECT / 'integration/openwrt'
@@ -71,10 +96,11 @@ def main():
     subprocess.run([sys.executable, str(PROJECT / 'tools/build/kernel-source.py')], check=True)
     run(['sh', '-c', 'test -e dl || ln -s /downloads dl; ./scripts/feeds update -a'])
     run(['./scripts/feeds', 'install', '-a'])
+    kernel_head = subprocess.check_output(['git', '-C', str(LINUX), 'rev-parse', 'HEAD'], text=True).strip()
     expected = {
         'upstream_commit': lock['upstream_commit'],
         'integration_sha256': digest.hexdigest(),
-        'kernel_commit': kernel['commit'],
+        'kernel_commit': kernel_head,
     }
     (tree / '.sy108-integration.json').write_text(json.dumps(expected, indent=2) + '\n')
     print('Prepared fixed sources and feeds.')

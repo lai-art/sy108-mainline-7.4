@@ -1,10 +1,9 @@
 {
-  "repo": "https://github.com/lai-art/linux-udx710-7.4.git",
-  "upstream": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
+  "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git",
   "upstream_tag": "v7.4-rc6",
   "upstream_commit": "292ac9b693fa0ccb541abb54c60a8507507ce364",
-  "commit": "26db06322ca3b326f82de8ab1c4d39ccb4569e99",
-  "archive": "linux-7.4.0-sy108-26db06322ca3.tar.gz",
+  "platform_patch": "integration/kernel/sy108-7.4-platform.patch",
+  "archive": "linux-7.4.0-sy108.tar.gz",
   "version": "7.4.0",
   "tree_sha256": "b9ec02cad3fbcb7b855420dc54fffc6cafa0fbdcabbaff813bc1e4021fb1d4de"
 }
