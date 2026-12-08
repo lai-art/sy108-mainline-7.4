@@ -539,7 +539,7 @@ static int board_poweroff(struct runtime *r)
 
 static int board_event(struct runtime *r)
 {
-	char text[128], kind[24], extra;
+	char text[128], kind[24];
 	unsigned long long sequence;
 	int ret;
 
@@ -549,13 +549,19 @@ static int board_event(struct runtime *r)
 		return ret;
 	if (!strcmp(text, "none\n"))
 		return 0;
-	if (sscanf(text, "seq=%llu kind=%23s %c", &sequence, kind, &extra) != 2 || !sequence)
+	/* The vendor MCU driver always prints seq/kind and may append role
+	 * details; seq=0 means no MCU frame has arrived since boot. Role
+	 * changes are owned by the driver's extcon port, and unknown kinds
+	 * are ignored so a newer MCU cannot fail the lease. */
+	if (sscanf(text, "seq=%llu kind=%23s", &sequence, kind) != 2)
 		return -EPROTO;
+	if (!sequence || !strcmp(kind, "none"))
+		return 0;
 	/* USB notifications go directly through the existing gadget controller. */
 	if (!strcmp(kind, "usb-reset"))
 		return 0;
 	if (strcmp(kind, "poweroff"))
-		return -EPROTO;
+		return 0;
 	if (sequence == r->event_sequence)
 		return 0;
 	r->event_sequence = sequence;

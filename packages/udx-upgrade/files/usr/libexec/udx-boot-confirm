@@ -3,8 +3,12 @@
 tries=0
 while [ "$tries" -lt 24 ]; do
 	sleep 5
-	/usr/libexec/udx-boot-state accept 2>/dev/null && exit 0
+	/usr/libexec/udx-boot-state accept 2>/tmp/udx-boot-accept.err && {
+		rm -f /tmp/udx-boot-accept.err
+		exit 0
+	}
 	tries=$((tries + 1))
 done
-logger -t sy108 'Boot confirmation failed; watchdog Recovery fallback remains active'
+logger -t sy108 "Boot confirmation failed ($(cat /tmp/udx-boot-accept.err 2>/dev/null)); watchdog Recovery fallback remains active"
+rm -f /tmp/udx-boot-accept.err
 exit 1
