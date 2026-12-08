@@ -5,5 +5,5 @@
   "platform_patch": "integration/kernel/sy108-7.4-platform.patch",
   "archive": "linux-7.4.0-sy108.tar.gz",
   "version": "7.4.0",
-  "tree_sha256": "b9ec02cad3fbcb7b855420dc54fffc6cafa0fbdcabbaff813bc1e4021fb1d4de"
+  "tree_sha256": "e82b0b92d98edfb1da75e3cca334da3eb0c25c73de762b0730e99fd46c72fdf5"
 }

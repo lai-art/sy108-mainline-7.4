@@ -15518,7 +15518,7 @@ index 0000000000..6a8029feda
 +MODULE_LICENSE("GPL");
 diff --git a/drivers/pci/controller/dwc/pcie-sprd-orca.c b/drivers/pci/controller/dwc/pcie-sprd-orca.c
 new file mode 100644
-index 0000000000..cff127308c
+index 0000000000..fcdaabb67c
 --- /dev/null
 +++ b/drivers/pci/controller/dwc/pcie-sprd-orca.c
 @@ -0,0 +1,563 @@
@@ -15893,7 +15893,7 @@ index 0000000000..cff127308c
 +		return -ENODEV;
 +	pp = &pcie->pci.pp;
 +	for (data = irq_get_irq_data(irq); data; data = data->parent_data)
-+		if (data->domain == pp->irq_domain)
++		if (data->domain == pp->msi_irq_domain)
 +			break;
 +	if (!data || data->hwirq >= pp->num_vectors)
 +		return -EINVAL;
