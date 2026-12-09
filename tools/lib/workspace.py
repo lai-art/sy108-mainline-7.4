@@ -8,7 +8,11 @@ PROJECT = Path(__file__).resolve().parents[2]
 OUT = Path(os.environ.get('SY108_OUT', PROJECT / 'out')).expanduser().resolve()
 OPENWRT = OUT / 'openwrt-build'
 DOWNLOADS = Path(os.environ.get('SY108_DOWNLOADS', OUT / 'downloads')).expanduser().resolve()
-_SIBLING_LINUX = PROJECT.parent / 'linux-udx710'
+_SIBLING_LINUX_NAMES = ('sy108-linux-7.4', 'linux-udx710-7.4', 'linux-udx710')
+_SIBLING_LINUX = next(
+    (PROJECT.parent / name for name in _SIBLING_LINUX_NAMES if (PROJECT.parent / name / '.git').exists()),
+    PROJECT.parent / _SIBLING_LINUX_NAMES[0],
+)
 LINUX = Path(
     os.environ.get(
         'SY108_LINUX',

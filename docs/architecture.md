@@ -1,6 +1,6 @@
 # 架构与接口
 
-`sy108-mainline` 维护 OpenWrt 集成、用户态服务和镜像工具，`linux-udx710` 维护硬件驱动与设备树，`sy108-uboot-spl` 维护启动器。硬件资源与设备生命周期由 Linux 管理；procd、ubus、UCI、netifd、sysupgrade 和 LuCI 使用 OpenWrt 的标准接口。
+`sy108-mainline-7.4` 维护 OpenWrt 集成、用户态服务、内核平台补丁和镜像工具，`sy108-uboot-spl` 维护启动器。硬件资源与设备生命周期由 Linux 管理；procd、ubus、UCI、netifd、sysupgrade 和 LuCI 使用 OpenWrt 的标准接口。
 
 ## 启动与存储
 

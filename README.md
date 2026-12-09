@@ -2,12 +2,13 @@
 
 面向 Soyealink SY108 5G通信壳（紫光展锐 UDX710 SoC）的 OpenWrt 平台集成与用户态服务仓库，提供主系统、独立 RAM Recovery、原生 CP/NV 基带服务、蜂窝网络接入及 AT/短信管理支持。
 
-本仓库为 **Linux 7.4 适配线**，与 7.3 主线相互独立：内核基线为官方 v7.4-rc6，内核源码见配套的 `linux-udx710-7.4` 仓库。
+本仓库为 **Linux 7.4 适配线**，与 7.3 主线相互独立：内核基线为官方 v7.4-rc6，UDX710/SY108 平台改动以 `integration/kernel/sy108-7.4-platform.patch` 的形式叠加在该标签之上，不携带 7.3 时期的板级补丁系列。
 
-项目由三个仓库组成：
-- `sy108-mainline-7.4`：用户态服务、OpenWrt target/feed 集成与构建脚本
-- `linux-udx710-7.4`：UDX710/SY108 内核驱动、设备树与配置（v7.4 基线）
+项目由两个仓库组成：
+- `sy108-mainline-7.4`：用户态服务、OpenWrt target/feed 集成、内核平台补丁与构建脚本
 - `sy108-uboot-spl`：SPL 与 U-Boot 启动器源码及构建环境
+
+内核源码由构建脚本按 `manifests/kernel.json` 锁定的上游标签浅拉取并应用平台补丁；平台补丁也可单独推送为独立的内核仓库，供二次开发使用。
 
 OpenWrt 源码由构建脚本从官方固定提交拉取并应用板级补丁。
 
@@ -22,7 +23,7 @@ tools/python tools/build/firmware.py main
 tools/python tools/build/firmware.py recovery
 ```
 
-内核源码优先自动使用同级目录 `../linux-udx710`（或通过 `SY108_LINUX` 指定路径）；若本地不存在，则由 `bootstrap.py` 自动从 `manifests/kernel.json` 中的仓库地址按锁定提交浅拉取至 `out/linux` 并生成源码归档与校验和。
+内核源码优先自动使用同级目录 `../sy108-linux-7.4` 或 `../linux-udx710-7.4`（也可通过 `SY108_LINUX` 指定路径）；若本地不存在，则由 `bootstrap.py` 自动从 `manifests/kernel.json` 中的仓库地址按锁定标签浅拉取至 `out/linux`，应用平台补丁并生成源码归档与校验和。
 
 默认构建输出位于 `out/`，主系统与 Recovery 共用 `out/openwrt-build` 构建树（需串行执行）。可通过环境变量调整路径与容器资源：
 - `SY108_OUT`：构建输出目录
