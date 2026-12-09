@@ -9624,10 +9624,10 @@ index 9e82c21dbd..c173fadfdc 100644
 +obj-$(CONFIG_SY108_MCU) += sy108-mcu.o
 diff --git a/drivers/iio/adc/sy108-mcu.c b/drivers/iio/adc/sy108-mcu.c
 new file mode 100644
-index 0000000000..bb41a90a16
+index 0000000000..ce12da460c
 --- /dev/null
 +++ b/drivers/iio/adc/sy108-mcu.c
-@@ -0,0 +1,1682 @@
+@@ -0,0 +1,1705 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * SY108 board CS32G020 MCU serdev driver (UART @ 115200 8N1).
@@ -11210,6 +11210,7 @@ index 0000000000..bb41a90a16
 +static int sy108_probe(struct serdev_device *serdev)
 +{
 +	struct device *dev = &serdev->dev;
++	struct gpio_desc *reset, *wake;
 +	struct iio_dev *indio;
 +	struct sy108_mcu *mcu;
 +	int ret;
@@ -11230,6 +11231,28 @@ index 0000000000..bb41a90a16
 +	INIT_DELAYED_WORK(&mcu->dual_sink_work, sy108_dual_sink_work);
 +	serdev_device_set_drvdata(serdev, mcu);
 +	serdev_device_set_client_ops(serdev, &sy108_serdev_ops);
++
++	/* The MCU boots into sleep/reset until the board pins are driven;
++	 * without this the UART link stays silent. Levels are the raw
++	 * reset=0 / wake=1 values proven by the vendor board driver. */
++	reset = devm_gpiod_get_optional(dev, "rst-mcu", GPIOD_ASIS);
++	if (IS_ERR(reset))
++		return dev_err_probe(dev, PTR_ERR(reset),
++				     "MCU reset GPIO unavailable\n");
++	wake = devm_gpiod_get_optional(dev, "wkup-mcu", GPIOD_ASIS);
++	if (IS_ERR(wake))
++		return dev_err_probe(dev, PTR_ERR(wake),
++				     "MCU wake GPIO unavailable\n");
++	if (reset) {
++		ret = gpiod_direction_output_raw(reset, 0);
++		if (ret)
++			return ret;
++	}
++	if (wake) {
++		ret = gpiod_direction_output_raw(wake, 1);
++		if (ret)
++			return ret;
++	}
 +
 +	mcu->edev = devm_extcon_dev_allocate(dev, sy108_extcon_cable);
 +	if (IS_ERR(mcu->edev))
