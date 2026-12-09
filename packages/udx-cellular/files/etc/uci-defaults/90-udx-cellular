@@ -1,4 +1,19 @@
 #!/bin/sh
+# Install the SMS forwarding section on upgraded systems. The package config
+# file is a conffile, so an existing /etc/config/udx-cellular is preserved and
+# the new section would otherwise never appear.
+if ! uci -q get cellular.forward >/dev/null; then
+	uci set cellular.forward=forward
+	uci set cellular.forward.enabled='0'
+	uci set cellular.forward.number=''
+	uci set cellular.forward.webhook=''
+	uci set cellular.forward.token=''
+	uci set cellular.forward.peers=''
+	uci set cellular.forward.keywords=''
+	uci set cellular.forward.include_sender='1'
+	uci commit cellular
+fi
+
 # Configure the cellular WAN and migrate its retired device name.
 kind=$(uci -q get network.wan)
 if [ -z "$kind" ]; then

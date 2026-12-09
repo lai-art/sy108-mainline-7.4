@@ -717,3 +717,42 @@ msgstr "DDR 由固件自动调频，此处仅显示监测数据。"
 
 msgid "Apply CPU frequency settings"
 msgstr "应用 CPU 频率设置"
+
+msgid "Forward incoming SMS"
+msgstr "转发收到的短信"
+
+msgid "Forward to number"
+msgstr "转发到号码"
+
+msgid "Leave empty to skip phone relay"
+msgstr "留空则不转发到号码"
+
+msgid "Forward to URL"
+msgstr "转发到 URL"
+
+msgid "HTTP(S) endpoint receiving a JSON POST"
+msgstr "接收 JSON POST 的 HTTP(S) 地址"
+
+msgid "Webhook bearer token"
+msgstr "Webhook Bearer 令牌"
+
+msgid "A token is set; leave empty to clear"
+msgstr "已设置令牌；留空将清除"
+
+msgid "Only these senders"
+msgstr "仅转发这些发件人"
+
+msgid "Comma separated; empty forwards every sender"
+msgstr "逗号分隔；留空表示转发全部发件人"
+
+msgid "Only messages containing"
+msgstr "仅转发包含以下关键词的短信"
+
+msgid "Comma separated keywords; empty matches all"
+msgstr "逗号分隔关键词；留空表示不筛选"
+
+msgid "Prefix the sender number"
+msgstr "转发内容前附带发件人号码"
+
+msgid "Apply forwarding"
+msgstr "应用转发设置"

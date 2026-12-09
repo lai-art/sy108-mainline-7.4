@@ -716,3 +716,42 @@ msgstr ""
 
 msgid "Apply CPU frequency settings"
 msgstr ""
+
+msgid "Forward incoming SMS"
+msgstr ""
+
+msgid "Forward to number"
+msgstr ""
+
+msgid "Leave empty to skip phone relay"
+msgstr ""
+
+msgid "Forward to URL"
+msgstr ""
+
+msgid "HTTP(S) endpoint receiving a JSON POST"
+msgstr ""
+
+msgid "Webhook bearer token"
+msgstr ""
+
+msgid "A token is set; leave empty to clear"
+msgstr ""
+
+msgid "Only these senders"
+msgstr ""
+
+msgid "Comma separated; empty forwards every sender"
+msgstr ""
+
+msgid "Only messages containing"
+msgstr ""
+
+msgid "Comma separated keywords; empty matches all"
+msgstr ""
+
+msgid "Prefix the sender number"
+msgstr ""
+
+msgid "Apply forwarding"
+msgstr ""

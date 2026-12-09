@@ -46,6 +46,11 @@ static J *load(void)
 	return data;
 }
 
+J *sms_store_load(void)
+{
+	return load();
+}
+
 int sms_settings_validate(J *value)
 {
 	const char *const names[] = {"max_count", "max_sent_count", "direct_receive"};
@@ -106,6 +111,11 @@ static int save(J *data)
 	if (mkdir_private(CELL_STORE) < 0)
 		return -1;
 	return atomic_json(CELL_STORE "/sms.json", data, true);
+}
+
+int sms_store_save(J *data)
+{
+	return save(data);
 }
 
 struct group {
@@ -254,6 +264,7 @@ J *sms_publish(struct controller *c)
 	real(value, "uptime", mono());
 	json_object_object_add(value, "settings", settings);
 	settings = NULL;
+	json_object_object_add(value, "forward", sms_forward_config());
 	json_object_object_add(value, "inbox", inbox);
 	inbox = NULL;
 	json_object_object_add(value, "sent", json_object_get(sent));
@@ -393,6 +404,7 @@ J *sms_refresh(struct controller *c)
 		return NULL;
 	}
 	json_object_put(published);
+	(void)sms_forward_pending(c);
 	J *value = json_object_new_object();
 	string(value, "boot_id", c->transport.boot);
 	real(value, "uptime", mono());
@@ -445,6 +457,9 @@ int sms_process_events(struct controller *c)
 	if (!published)
 		return -1;
 	json_object_put(published);
+	/* Forwarding is best-effort: a relay failure must never take down the
+	 * receive path or the AT session. */
+	(void)sms_forward_pending(c);
 	return 0;
 }
 
@@ -730,6 +745,8 @@ J *sms_execute(struct controller *c, const char *operation, J *args)
 	}
 	if (!strcmp(operation, "sms_refresh"))
 		return sms_refresh(c);
+	if (!strcmp(operation, "sms_forward_settings"))
+		return sms_forward_save(args);
 	if (!strcmp(operation, "sms_send")) {
 		if (sent_start(c, args) < 0) {
 			c->sms_active_request[0] = 0;

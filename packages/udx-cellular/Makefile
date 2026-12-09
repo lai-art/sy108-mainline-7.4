@@ -2,8 +2,8 @@ SCAN_DEPS := ../source.mk
 SY108_RECIPE_DIR := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 include $(TOPDIR)/rules.mk
 PKG_NAME:=udx-cellular
-PKG_VERSION:=3.1
-PKG_RELEASE:=8
+PKG_VERSION:=3.2
+PKG_RELEASE:=1
 PKG_LICENSE:=GPL-2.0-only
 SY108_SOURCE_PATHS := packages/udx-cellular
 include $(SY108_RECIPE_DIR)../source.mk
@@ -15,7 +15,7 @@ define Package/udx-cellular
   SECTION:=net
   CATEGORY:=Network
   TITLE:=UDX710 native cellular and SMS owner
-  DEPENDS:=+udx-cpnv +netifd +ubus +uci +procd +odhcp6c +libjson-c +libopenssl +libpthread +libuci +libubus +libubox +libblobmsg-json
+  DEPENDS:=+udx-cpnv +netifd +ubus +uci +procd +odhcp6c +libjson-c +libopenssl +libpthread +libuci +libubus +libubox +libblobmsg-json +curl
 endef
 
 define Package/udx-cellular/conffiles

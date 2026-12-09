@@ -9,7 +9,8 @@ return view.extend({
             [ L.resolveDefault(udx.getHistory(), {}), L.resolveDefault(udx.getSMS(), {}) ]);
     },
     render : function(initial) {
-        var settings = initial[0].settings || {}, pending = null, receipt = E('p'),
+        var settings = initial[0].settings || {}, forward = initial[0].forward || {},
+            pending = null, receipt = E('p'),
             storageKey = 'udx-sms-pending-request';
         try {
             pending = sessionStorage.getItem(storageKey);
@@ -33,7 +34,14 @@ return view.extend({
                 text : '',
                 max_count : String(settings.max_count || 50),
                 max_sent_count : String(settings.max_sent_count || 10),
-                direct_receive : settings.direct_receive ? '1' : '0'
+                direct_receive : settings.direct_receive ? '1' : '0',
+                forward_enabled : forward.enabled ? '1' : '0',
+                forward_number : forward.number || '',
+                forward_webhook : forward.webhook || '',
+                forward_token : '',
+                forward_peers : forward.peers || '',
+                forward_keywords : forward.keywords || '',
+                forward_include_sender : forward.include_sender === false ? '0' : '1'
             }
         },
                                  _('SMS management'));
@@ -199,6 +207,38 @@ return view.extend({
                 max_count : Number(maxInbox.formvalue('main')),
                 max_sent_count : Number(maxSent.formvalue('main')),
                 direct_receive : direct.formvalue('main') === '1'
+            });
+        });
+        var forwardEnabled =
+            s.taboption('settings', form.Flag, 'forward_enabled', _('Forward incoming SMS'));
+        var forwardNumber = s.taboption('settings', form.Value, 'forward_number',
+                                        _('Forward to number'));
+        forwardNumber.placeholder = _('Leave empty to skip phone relay');
+        var forwardWebhook = s.taboption('settings', form.Value, 'forward_webhook',
+                                         _('Forward to URL'));
+        forwardWebhook.placeholder = _('HTTP(S) endpoint receiving a JSON POST');
+        var forwardToken = s.taboption('settings', form.Value, 'forward_token',
+                                       _('Webhook bearer token'));
+        forwardToken.placeholder = forward.token_set ? _('A token is set; leave empty to clear')
+                                                     : _('Optional');
+        var forwardPeers = s.taboption('settings', form.Value, 'forward_peers',
+                                       _('Only these senders'));
+        forwardPeers.placeholder = _('Comma separated; empty forwards every sender');
+        var forwardKeywords = s.taboption('settings', form.Value, 'forward_keywords',
+                                          _('Only messages containing'));
+        forwardKeywords.placeholder = _('Comma separated keywords; empty matches all');
+        var forwardInclude =
+            s.taboption('settings', form.Flag, 'forward_include_sender',
+                        _('Prefix the sender number'));
+        action('settings', '_save_forward', _('Apply forwarding'), function() {
+            return udx.execute('sms_forward_settings', {
+                enabled : forwardEnabled.formvalue('main') === '1',
+                number : forwardNumber.formvalue('main').trim(),
+                webhook : forwardWebhook.formvalue('main').trim(),
+                token : forwardToken.formvalue('main').trim(),
+                peers : forwardPeers.formvalue('main').trim(),
+                keywords : forwardKeywords.formvalue('main').trim(),
+                include_sender : forwardInclude.formvalue('main') === '1'
             });
         });
         function update(rows) {
