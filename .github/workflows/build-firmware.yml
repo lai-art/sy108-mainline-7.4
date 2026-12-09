@@ -15,9 +15,10 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # A full firmware build compiles the kernel from source and takes a long
-  # time. Cancelling an in-flight build on every push wastes that work.
-  cancel-in-progress: false
+  # A push supersedes any build still running the older tree; keeping the
+  # stale one just delays the current tree by a full build. Tags live in
+  # their own ref group, so a release build is never cancelled by a push.
+  cancel-in-progress: true
 
 env:
   ARTIFACT_PREFIX: sy108
