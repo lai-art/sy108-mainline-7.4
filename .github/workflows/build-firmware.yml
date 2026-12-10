@@ -143,6 +143,14 @@ jobs:
           root=$(ls -d out/openwrt-build/build_dir/target-*/root-sprd)
           [ -f "$root/usr/sbin/udx710-mcu" ] || { echo "::error::udx710-mcu missing from staging rootfs"; exit 1; }
           echo "MCU driver built and udx710-mcu staged into rootfs"
+      - name: Notification daemon gate
+        run: |
+          root="$GITHUB_WORKSPACE/output/openwrt-build/build_dir/target-*/root-sprd"
+          [ -d "$root" ] || root=$(find "$GITHUB_WORKSPACE/output/openwrt-build/build_dir" -maxdepth 2 -type d -name "root-sprd" | head -1)
+          [ -x "$root/usr/sbin/udx-notifyd" ] || { echo "::error::udx-notifyd missing from staging rootfs"; exit 1; }
+          [ -f "$root/etc/config/udx-notify" ] || { echo "::error::udx-notify config missing from staging rootfs"; exit 1; }
+          [ -f "$root/etc/init.d/udx-notify" ] || { echo "::error::udx-notify init script missing from staging rootfs"; exit 1; }
+          echo "Notification daemon staged into rootfs"
 
       - name: Upload ${{ matrix.profile }} artifacts
         uses: actions/upload-artifact@v4

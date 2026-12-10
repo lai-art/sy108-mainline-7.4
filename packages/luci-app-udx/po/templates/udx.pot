@@ -717,41 +717,375 @@ msgstr ""
 msgid "Apply CPU frequency settings"
 msgstr ""
 
-msgid "Forward incoming SMS"
-msgstr ""
 
-msgid "Forward to number"
-msgstr ""
+msgid "Notification center"
+msgstr "
 
-msgid "Leave empty to skip phone relay"
-msgstr ""
+msgid "Automation center"
+msgstr "
 
-msgid "Forward to URL"
-msgstr ""
+msgid "Channels"
+msgstr "
 
-msgid "HTTP(S) endpoint receiving a JSON POST"
-msgstr ""
+msgid "Rules"
+msgstr "
 
-msgid "Webhook bearer token"
-msgstr ""
+msgid "Delivery log"
+msgstr "
 
-msgid "A token is set; leave empty to clear"
-msgstr ""
+msgid "Channel"
+msgstr "
 
-msgid "Only these senders"
-msgstr ""
+msgid "New channel"
+msgstr "
 
-msgid "Comma separated; empty forwards every sender"
-msgstr ""
+msgid "Display name"
+msgstr "
 
-msgid "Only messages containing"
-msgstr ""
+Enabled"
+msgstr "
 
-msgid "Comma separated keywords; empty matches all"
-msgstr ""
+msgid "Disabled"
+msgstr "
 
-msgid "Prefix the sender number"
-msgstr ""
+msgid "State"
+msgstr "
 
-msgid "Apply forwarding"
-msgstr ""
+msgid "Event type"
+msgstr "
+
+msgid "SMS relay"
+msgstr "
+
+msgid "WeCom group bot"
+msgstr "
+
+msgid "WeCom app"
+msgstr "
+
+msgid "DingTalk group bot"
+msgstr "
+
+msgid "DingTalk app"
+msgstr "
+
+msgid "Feishu bot"
+msgstr "
+
+msgid "Telegram bot"
+msgstr "
+
+msgid "Target number"
+msgstr "
+
+msgid "Webhook URL"
+msgstr "
+
+msgid "HTTP method"
+msgstr "
+
+msgid "HMAC secret"
+msgstr "
+
+msgid "Extra headers (JSON)"
+msgstr "
+
+msgid "Server URL"
+msgstr "
+
+msgid "Device key"
+msgstr "
+
+msgid "Group"
+msgstr "
+
+msgid "Sound"
+msgstr "
+
+msgid "Level"
+msgstr "
+
+msgid "Token"
+msgstr "
+
+msgid "Robot key"
+msgstr "
+
+msgid "Corp id"
+msgstr "
+
+msgid "Agent id"
+msgstr "
+
+msgid "Recipients"
+msgstr "
+
+msgid "Access token"
+msgstr "
+
+msgid "@ mobiles"
+msgstr "
+
+msgid "Mention everyone"
+msgstr "
+
+msgid "App key"
+msgstr "
+
+msgid "App secret"
+msgstr "
+
+msgid "Conversation id"
+msgstr "
+
+msgid "Hook token or URL"
+msgstr "
+
+msgid "Sign secret"
+msgstr "
+
+msgid "Bot token"
+msgstr "
+
+msgid "Chat id"
+msgstr "
+
+msgid "Parse mode"
+msgstr "
+
+msgid "SendKey"
+msgstr "
+
+msgid "Account uid"
+msgstr "
+
+msgid "Save channel"
+msgstr "
+
+msgid "Send test"
+msgstr "
+
+msgid "Test failed"
+msgstr "
+
+msgid "Delete channel"
+msgstr "
+
+msgid "Select an existing channel first"
+msgstr "
+
+msgid "Rule"
+msgstr "
+
+msgid "New rule"
+msgstr "
+
+msgid "Rule name"
+msgstr "
+
+msgid "Bound channel"
+msgstr "
+
+msgid "(none)"
+msgstr "
+
+msgid "Match field"
+msgstr "
+
+msgid "Match mode"
+msgstr "
+
+msgid "Always"
+msgstr "
+
+msgid "Contains"
+msgstr "
+
+msgid "Does not contain"
+msgstr "
+
+msgid "Equals"
+msgstr "
+
+msgid "Match value"
+msgstr "
+
+msgid "Comma separated; empty matches everything"
+msgstr "
+
+msgid "Second match field"
+msgstr "
+
+msgid "Second match mode"
+msgstr "
+
+msgid "Second match value"
+msgstr "
+
+msgid "Event codes (system/automation)"
+msgstr "
+
+msgid "Title template"
+msgstr "
+
+msgid "Body template"
+msgstr "
+
+msgid "Custom JSON body"
+msgstr "
+
+msgid "Quiet hours"
+msgstr "
+
+msgid "Quiet weekdays"
+msgstr "
+
+msgid "Quiet start"
+msgstr "
+
+msgid "Quiet end"
+msgstr "
+
+msgid "Save rule"
+msgstr "
+
+msgid "Delete rule"
+msgstr "
+
+msgid "Select an existing rule first"
+msgstr "
+
+msgid "Success"
+msgstr "
+
+msgid "Failed"
+msgstr "
+
+msgid "No channel"
+msgstr "
+
+msgid "Quiet hours."
+msgstr "
+
+msgid "Unmatched"
+msgstr "
+
+msgid "SMS"
+msgstr "
+
+Automation"
+msgstr "
+
+msgid "Summary"
+msgstr "
+
+msgid "Rule"
+msgstr "
+
+msgid "Channel"
+msgstr "
+
+msgid "Message"
+msgstr "
+
+Refresh"
+msgstr "
+
+msgid "Clear log"
+msgstr "
+
+msgid "Retry queued now"
+msgstr "
+
+msgid "Tasks"
+msgstr "
+
+msgid "Run log"
+msgstr "
+
+msgid "Task"
+msgstr "
+
+msgid "New task"
+msgstr "
+
+msgid "Task name"
+msgstr "
+
+msgid "Trigger"
+msgstr "
+
+msgid "Fixed schedule"
+msgstr "
+
+msgid "Interval"
+msgstr "
+
+msgid "Weekdays"
+msgstr "
+
+msgid "Times"
+msgstr "
+
+msgid "Every"
+msgstr "
+
+msgid "Unit"
+msgstr "
+
+msgid "Minutes"
+msgstr "
+
+msgid "Hours"
+msgstr "
+
+msgid "Days"
+msgstr "
+
+msgid "Restart baseband"
+msgstr "
+
+msgid "Reboot device"
+msgstr "
+
+msgid "Send SMS"
+msgstr "
+
+Message template"
+msgstr "
+
+msgid "Random delay up to (s)"
+msgstr "
+
+msgid "Send retries"
+msgstr "
+
+msgid "Reboot delay (s)"
+msgstr "
+
+msgid "Save task"
+msgstr "
+
+msgid "Delete task"
+msgstr "
+
+msgid "Select an existing task first"
+msgstr "
+
+msgid "Run now"
+msgstr "
+
+msgid "Task failed"
+msgstr "
+
+msgid "Name"
+msgstr "
+
+msgid "Action"
+msgstr "
+
+msgid "Edit"
+msgstr "
+
+msgid "Section id (new only)"
+msgstr "

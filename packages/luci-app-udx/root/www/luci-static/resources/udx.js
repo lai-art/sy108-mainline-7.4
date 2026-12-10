@@ -16,6 +16,13 @@ function call(operation, args) {
         params: fields, expect: { '': {} }, reject: true })
         .apply(null, fields.map(function(key) { return args[key]; }));
 }
+function notifyCall(operation, args) {
+    args = args || {};
+    var fields = Object.keys(args);
+    return rpc.declare({ object: 'udx.notify', method: operation,
+        params: fields, expect: { '': {} }, reject: true })
+        .apply(null, fields.map(function(key) { return args[key]; }));
+}
 var cellStatusRPC = rpc.declare({object: 'udx.cellular', method: 'status', expect: {'': {}}, reject: true});
 var historyRPC = rpc.declare({object: 'udx.cellular', method: 'sms_history_status', expect: {'': {}}, reject: true});
 var smsRPC = rpc.declare({object: 'udx.cellular', method: 'sms_status', expect: {'': {}}, reject: true});
@@ -329,7 +336,7 @@ return baseclass.extend({
     },
     value : value,
     execute : execute,
-    notify : notify,
+    notifyCall : notifyCall,
     button : button,
     table : table,
     list : list,

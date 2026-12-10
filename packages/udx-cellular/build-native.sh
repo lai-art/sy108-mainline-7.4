@@ -10,11 +10,11 @@ JSON_INCLUDE=${JSON_INCLUDE:-/usr/include}
 SOURCE=${UDX_CELLULAR_SOURCE:-$HERE/src/native}
 mkdir -p "$OUT/.cellular-objects"
 OBJECTS=$OUT/.cellular-objects
-for name in common digest config format sms_pdu transport data receipts sms_history sms_forward apn identity operators radio advanced modes info debug telemetry controller service network bus-client client quiesce; do
+for name in common digest config format sms_pdu transport data receipts sms_history apn identity operators radio advanced modes info debug telemetry controller service network bus-client client quiesce; do
     "$CC" -I"$SOURCE" ${CPPFLAGS:-} $CFLAGS -std=c11 -I"$JSON_INCLUDE" -c "$SOURCE/$name.c" -o "$OBJECTS/$name.o"
 done
 service_objects=''
-for name in common digest config format sms_pdu transport data receipts sms_history sms_forward apn identity operators radio advanced modes info debug telemetry controller service network; do
+for name in common digest config format sms_pdu transport data receipts sms_history apn identity operators radio advanced modes info debug telemetry controller service network; do
     service_objects="$service_objects $OBJECTS/$name.o"
 done
 "$CC" $CFLAGS $service_objects ${LDFLAGS:-} "$JSON_LIBRARY" -luci -lubus -lubox -lblobmsg_json -lcrypto -pthread -o "$OUT/udx-cellulard"

@@ -56,8 +56,6 @@ static const struct operation operations[] = {
     {"sms_refresh", 5, {NULL}, 0},
     {"sms_send", 5, {"number", "text", "request_id"}, 3},
     {"sms_settings", 5, {"max_count", "max_sent_count", "direct_receive"}, 3},
-    {"sms_forward_settings", 5,
-     {"enabled", "number", "webhook", "token", "peers", "keywords", "include_sender"}, 7},
     {"status", 0, {NULL}, 0},
     {"operation_status", 0, {"id", "boot_id", "broker_id"}, 3},
     {"unlock", 1, {"scope"}, 1}};
@@ -132,8 +130,6 @@ int controller_validate(const char *name, J *args)
 	}
 	if (!strcmp(name, "sms_settings"))
 		return sms_settings_validate(args);
-	if (!strcmp(name, "sms_forward_settings"))
-		return sms_forward_validate(args);
 	if (!strcmp(name, "sms_send")) {
 		if (!hex_string(str(args, "request_id"), 32))
 			return errorf(CELL_INVALID, "Invalid SMS request identifier");

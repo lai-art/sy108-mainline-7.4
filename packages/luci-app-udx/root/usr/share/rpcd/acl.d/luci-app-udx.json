@@ -24,10 +24,16 @@
     ],
     "network.interface.wan6": [
      "status"
+    ],
+    "udx.notify": [
+     "status",
+     "logs",
+     "automation_logs"
     ]
    },
    "uci": [
-    "udx-usb"
+    "udx-usb",
+    "udx-notify"
    ]
   },
   "write": {
@@ -93,10 +99,23 @@
      "max_count",
      "id",
      "unlock"
+    ],
+    "udx.notify": [
+     "channel_save",
+     "channel_delete",
+     "channel_test",
+     "rule_save",
+     "rule_delete",
+     "task_save",
+     "task_delete",
+     "task_run",
+     "logs_clear",
+     "queue_flush"
     ]
    },
    "uci": [
-    "udx-usb"
+    "udx-usb",
+    "udx-notify"
    ]
   }
  }

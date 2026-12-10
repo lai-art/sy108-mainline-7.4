@@ -46,11 +46,6 @@ static J *load(void)
 	return data;
 }
 
-J *sms_store_load(void)
-{
-	return load();
-}
-
 int sms_settings_validate(J *value)
 {
 	const char *const names[] = {"max_count", "max_sent_count", "direct_receive"};
@@ -111,11 +106,6 @@ static int save(J *data)
 	if (mkdir_private(CELL_STORE) < 0)
 		return -1;
 	return atomic_json(CELL_STORE "/sms.json", data, true);
-}
-
-int sms_store_save(J *data)
-{
-	return save(data);
 }
 
 struct group {
@@ -264,7 +254,6 @@ J *sms_publish(struct controller *c)
 	real(value, "uptime", mono());
 	json_object_object_add(value, "settings", settings);
 	settings = NULL;
-	json_object_object_add(value, "forward", sms_forward_config());
 	json_object_object_add(value, "inbox", inbox);
 	inbox = NULL;
 	json_object_object_add(value, "sent", json_object_get(sent));
@@ -404,7 +393,7 @@ J *sms_refresh(struct controller *c)
 		return NULL;
 	}
 	json_object_put(published);
-	(void)sms_forward_pending(c);
+	sms_event_ring_emit();
 	J *value = json_object_new_object();
 	string(value, "boot_id", c->transport.boot);
 	real(value, "uptime", mono());
@@ -414,6 +403,91 @@ J *sms_refresh(struct controller *c)
 		return NULL;
 	}
 	return value;
+}
+
+/* Every complete received group is appended to the persistent event ring
+ * consumed by udx-notify, with a best-effort ubus poke for low latency. The
+ * consumer tracks processed group keys itself, so replays are harmless. */
+#define SMS_EVENT_RING "/etc/udx-cellular/sms-events.json"
+#define SMS_RING_MAX 64
+
+static void sms_event_ring_emit(void)
+{
+	J *data = load();
+	if (!data)
+		return;
+	J *rows = get(data, "inbox");
+	J *messages = sms_inbox(rows);
+	if (!messages) {
+		json_object_put(data);
+		return;
+	}
+	J *ring = read_json(SMS_EVENT_RING, 256 * 1024);
+	if (!ring)
+		ring = json_object_new_object();
+	J *events = get(ring, "events");
+	if (!events || !json_object_is_type(events, json_type_array)) {
+		events = json_object_new_array();
+		json_object_object_add(ring, "events", events);
+	}
+	bool dirty = false;
+	for (size_t i = 0; i < json_object_array_length(messages); i++) {
+		J *message = json_object_array_get_idx(messages, i);
+		if (!text_equal(str(message, "kind"), "received"))
+			continue;
+		J *concat = get(message, "concat");
+		if (concat && !json_object_get_boolean(get(concat, "complete")))
+			continue;
+		char key[320] = "";
+		J *ids = get(message, "part_ids");
+		if (json_object_is_type(ids, json_type_array)) {
+			size_t count = json_object_array_length(ids);
+			for (size_t k = 0; k < count && strlen(key) < 280; k++)
+				snprintf(key + strlen(key), sizeof(key) - strlen(key), "%s%s",
+					 k ? "," : "",
+					 json_object_get_string(json_object_array_get_idx(ids, k)));
+		} else {
+			snprintf(key, sizeof(key), "%s", str(message, "id"));
+		}
+		if (!key[0])
+			continue;
+		bool exists = false;
+		for (size_t k = 0; k < json_object_array_length(events); k++)
+			if (text_equal(str(json_object_array_get_idx(events, k), "key"), key))
+				exists = true;
+		if (exists)
+			continue;
+		J *event = json_object_new_object();
+		string(event, "key", key);
+		string(event, "kind", "received");
+		if (json_object_is_type(ids, json_type_array))
+			json_object_object_add(event, "ids", json_object_get(ids));
+		else
+			string(event, "id", str(message, "id"));
+		string(event, "peer", str(message, "peer"));
+		string(event, "text", str(message, "text"));
+		int64_t ts = json_object_get_int64(get(message, "timestamp"));
+		integer(event, "timestamp", ts ? ts : (int64_t)time(NULL));
+		json_object_array_add(events, event);
+		dirty = true;
+	}
+	json_object_put(messages);
+	if (dirty) {
+		while (json_object_array_length(events) > SMS_RING_MAX)
+			json_object_array_remove_idx(events, 0);
+		if (!atomic_json(SMS_EVENT_RING, ring, true)) {
+			struct ubus_context *ctx = ubus_connect(getenv("UBUS_SOCKET"));
+			if (ctx) {
+				struct blob_buf b = {0};
+				blob_buf_init(&b, 0);
+				ubus_send_event(ctx, "udx.sms-received", b.head);
+				blob_buf_free(&b);
+				ubus_free(ctx);
+			}
+		}
+	}
+	json_object_put(ring);
+	json_object_put(data);
 }
 
 int sms_process_events(struct controller *c)
@@ -457,9 +531,9 @@ int sms_process_events(struct controller *c)
 	if (!published)
 		return -1;
 	json_object_put(published);
-	/* Forwarding is best-effort: a relay failure must never take down the
-	 * receive path or the AT session. */
-	(void)sms_forward_pending(c);
+	/* Publishing to the notification ring is best-effort and must never
+	 * take down the receive path or the AT session. */
+	sms_event_ring_emit();
 	return 0;
 }
 
@@ -745,8 +819,6 @@ J *sms_execute(struct controller *c, const char *operation, J *args)
 	}
 	if (!strcmp(operation, "sms_refresh"))
 		return sms_refresh(c);
-	if (!strcmp(operation, "sms_forward_settings"))
-		return sms_forward_save(args);
 	if (!strcmp(operation, "sms_send")) {
 		if (sent_start(c, args) < 0) {
 			c->sms_active_request[0] = 0;
