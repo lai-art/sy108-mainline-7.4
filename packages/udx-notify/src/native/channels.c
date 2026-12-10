@@ -88,34 +88,32 @@ int channel_send_webhook(J *config, const char *title, const char *body, const c
 		extra = parse_json(json_object_get_string(extra),
 				   strlen(json_object_get_string(extra)));
 		if (extra) {
-			J *it = json_object_iter(extra);
-			while (it && count < 4) {
-				const char *name = json_object_iter_peek_name(it);
-				J *value = json_object_iter_peek_value(it);
-				if (!strcasecmp(name, "content-type")) {
+			json_object_object_foreach(extra, hname, hvalue) {
+				if (count >= 4)
+					break;
+				if (!strcasecmp(hname, "content-type")) {
 					has_content_type = true;
 				} else {
 					snprintf(storage[count], sizeof(storage[count]),
-						 "%s: %s", name, json_object_get_string(value));
-					headers[count++] = storage[count];
+						 "%s: %s", hname, json_object_get_string(hvalue));
+					headers[count] = storage[count];
+					count++;
 				}
-				it = json_object_iter_next(it);
 			}
 			json_object_put(extra);
 		}
 	} else if (json_object_is_type(extra, json_type_object)) {
-		J *it = json_object_iter(extra);
-		while (it && count < 4) {
-			const char *name = json_object_iter_peek_name(it);
-			J *value = json_object_iter_peek_value(it);
-			if (!strcasecmp(name, "content-type")) {
+		json_object_object_foreach(extra, hname, hvalue) {
+			if (count >= 4)
+				break;
+			if (!strcasecmp(hname, "content-type")) {
 				has_content_type = true;
 			} else {
-				snprintf(storage[count], sizeof(storage[count]), "%s: %s", name,
-					 json_object_get_string(value));
-				headers[count++] = storage[count];
+				snprintf(storage[count], sizeof(storage[count]), "%s: %s",
+					 hname, json_object_get_string(hvalue));
+				headers[count] = storage[count];
+				count++;
 			}
-			it = json_object_iter_next(it);
 		}
 	}
 	if (*secret) {

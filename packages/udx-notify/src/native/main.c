@@ -107,8 +107,14 @@ static void process_sms_ring(void)
 		}
 		integer(processed, key, unix_now());
 		if (json_object_object_length(processed) > PROCESSED_MAX) {
-			J *iterator = json_object_iter(processed);
-			json_object_object_delete(processed, json_object_iter_peek_name(iterator));
+			/* Drop the oldest key; lh_table keeps insertion order. */
+			const char *oldest = NULL;
+			json_object_object_foreach(processed, scan_name, scan_value) {
+				oldest = scan_name;
+				break;
+			}
+			if (oldest)
+				json_object_object_del(processed, oldest);
 		}
 	}
 	json_object_put(ring);
@@ -284,15 +290,9 @@ static int write_section(J *args, const char *type)
 {
 	const char *id = str(args, "id");
 	J *options = json_object_new_object();
-	J *iterator = json_object_iter(args);
-	while (iterator) {
-		const char *name = json_object_iter_peek_name(iterator);
+	json_object_object_foreach(args, name, value)
 		if (strcmp(name, "id"))
-			json_object_object_add(
-				options, name,
-				json_object_get(json_object_iter_peek_value(iterator)));
-		iterator = json_object_iter_next(iterator);
-	}
+			json_object_object_add(options, name, json_object_get(value));
 	int rc = notify_config_write(id, type, options);
 	json_object_put(options);
 	return rc;

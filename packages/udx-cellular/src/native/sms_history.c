@@ -477,7 +477,7 @@ static void sms_event_ring_emit(void)
 	json_object_put(messages);
 	if (dirty) {
 		while (json_object_array_length(events) > SMS_RING_MAX)
-			json_object_array_remove_idx(events, 0);
+			json_object_array_del_idx(events, 0, 1);
 		if (!atomic_json(SMS_EVENT_RING, ring, true)) {
 			struct ubus_context *ctx = ubus_connect(getenv("UBUS_SOCKET"));
 			if (ctx) {

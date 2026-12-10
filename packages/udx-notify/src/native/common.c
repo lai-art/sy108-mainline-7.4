@@ -505,10 +505,9 @@ int notify_config_write(const char *section, const char *type, J *options)
 		snprintf(command, sizeof(command), "udx-notify.%s=%s", section, type);
 		rc = uci_lookup(ctx, command, &ptr) || uci_set(ctx, &ptr) ? -1 : 0;
 		if (!rc) {
-			J *iterator = json_object_iter(options);
-			while (iterator && !rc) {
-				const char *name = json_object_iter_peek_name(iterator);
-				J *value = json_object_iter_peek_value(iterator);
+			json_object_object_foreach(options, name, value) {
+				if (rc)
+					break;
 				if (json_object_is_type(value, json_type_array)) {
 					/* Lists replace wholesale: clear, then append items. */
 					snprintf(command, sizeof(command), "udx-notify.%s.%s",
@@ -534,7 +533,6 @@ int notify_config_write(const char *section, const char *type, J *options)
 					rc = uci_option_set(ctx, section, name,
 							    json_object_get_string(value));
 				}
-				iterator = json_object_iter_next(iterator);
 			}
 		}
 		if (!rc)

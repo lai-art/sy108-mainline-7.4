@@ -224,15 +224,17 @@ static J *state_load(void)
 static void state_prune(J *state)
 {
 	J *processed = get(state, "processed");
+	if (!processed)
+		return;
 	int64_t cutoff = unix_now() - 14 * 86400;
-	J *iterator = json_object_iter(processed);
-	while (iterator) {
-		J *next = json_object_iter_next(iterator);
-		if (json_object_get_int64(json_object_iter_peek_value(iterator)) < cutoff)
-			json_object_object_delete(processed,
-						  json_object_iter_peek_name(iterator));
-		iterator = next;
-	}
+	J *stale = json_object_new_array();
+	json_object_object_foreach(processed, name, value)
+		if (json_object_get_int64(value) < cutoff)
+			json_object_array_add(stale, json_object_new_string(name));
+	for (size_t i = 0; i < json_object_array_length(stale); i++)
+		json_object_object_del(processed,
+				       json_object_get_string(json_object_array_get_idx(stale, i)));
+	json_object_put(stale);
 }
 
 int automation_tick(bool enabled)

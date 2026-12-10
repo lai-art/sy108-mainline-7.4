@@ -312,7 +312,7 @@ J *ring_load(const char *path, size_t max_bytes)
 int ring_save(const char *path, J *rows, size_t cap)
 {
 	while (json_object_array_length(rows) > cap)
-		json_object_array_remove_idx(rows, json_object_array_length(rows) - 1);
+		json_object_array_del_idx(rows, json_object_array_length(rows) - 1, 1);
 	return atomic_json(path, rows, true);
 }
 
@@ -423,7 +423,7 @@ int engine_queue_process(void)
 		if (!rc) {
 			engine_log(str(row, "type"), "success", str(row, "summary"),
 				   str(row, "rule"), str(row, "channel"), "Queued retry delivered");
-			json_object_array_remove_idx(rows, i);
+			json_object_array_del_idx(rows, i, 1);
 			continue;
 		}
 		char message[600];
@@ -432,7 +432,7 @@ int engine_queue_process(void)
 		if (attempts >= QUEUE_MAX_ATTEMPTS) {
 			engine_log(str(row, "type"), "failed", str(row, "summary"),
 				   str(row, "rule"), str(row, "channel"), message);
-			json_object_array_remove_idx(rows, i);
+			json_object_array_del_idx(rows, i, 1);
 		} else {
 			integer(row, "next_attempt", unix_now() + QUEUE_RETRY_SECONDS * attempts);
 			i++;
