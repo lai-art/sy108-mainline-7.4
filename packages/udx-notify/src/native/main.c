@@ -458,7 +458,6 @@ int main(void)
 		syslog(LOG_WARNING, "state dir: %s", notify_error);
 
 	uloop_init();
-	server.bus.fd = -1;
 	ubus_auto_connect(&server.bus);
 	ubus_add_uloop(&server.bus.ctx);
 	if (ubus_add_object(&server.bus.ctx, &notify_object)) {
@@ -470,7 +469,7 @@ int main(void)
 	syslog(LOG_NOTICE, "notification daemon started");
 	uloop_run();
 	uloop_done();
-	ubus_free(&server.bus.ctx);
+	ubus_auto_shutdown(&server.bus);
 	syslog(LOG_NOTICE, "notification daemon stopped");
 	return 0;
 }
