@@ -5,6 +5,7 @@
  */
 #include "common.h"
 #include <ctype.h>
+#include <stdio.h>
 #include <string.h>
 
 #define MIN_CODE_LEN 4
