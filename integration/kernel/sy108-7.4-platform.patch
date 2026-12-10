@@ -9624,10 +9624,10 @@ index 9e82c21dbd..c173fadfdc 100644
 +obj-$(CONFIG_SY108_MCU) += sy108-mcu.o
 diff --git a/drivers/iio/adc/sy108-mcu.c b/drivers/iio/adc/sy108-mcu.c
 new file mode 100644
-index 0000000000..ce12da460c
+index 0000000000..21c0f7dda5
 --- /dev/null
 +++ b/drivers/iio/adc/sy108-mcu.c
-@@ -0,0 +1,1705 @@
+@@ -0,0 +1,1720 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * SY108 board CS32G020 MCU serdev driver (UART @ 115200 8N1).
@@ -9695,6 +9695,7 @@ index 0000000000..ce12da460c
 +	struct iio_dev *indio;
 +	struct regmap *pmic;
 +	struct device *pmic_dev;
++	struct gpio_desc *reset, *wake;
 +	struct mutex command_lock;
 +	struct mutex typec_lock;
 +	spinlock_t rx_lock;
@@ -10736,6 +10737,17 @@ index 0000000000..ce12da460c
 +			mutex_unlock(&mcu->command_lock);
 +			return -EBUSY;
 +		}
++		/* The LDROM bootloader only opens its UART listen window right
++		 * after reset release (7.3 isp_rst flow: raw 1 -> 50ms -> raw 0).
++		 * Without a fresh pulse the window is long closed on a running
++		 * AP and every IAP session times out. Pulse, then jump.
++		 */
++		if (mcu->reset) {
++			gpiod_set_raw_value_cansleep(mcu->reset, 1);
++			msleep(50);
++			gpiod_set_raw_value_cansleep(mcu->reset, 0);
++			msleep(20);
++		}
 +		spin_lock_irqsave(&mcu->rx_lock, flags);
 +		if (mcu->stopping) {
 +			spin_unlock_irqrestore(&mcu->rx_lock, flags);
@@ -11253,6 +11265,9 @@ index 0000000000..ce12da460c
 +		if (ret)
 +			return ret;
 +	}
++	/* Keep the pins around for the IAP reset pulse (see IOC_IAP_ENTER). */
++	mcu->reset = reset;
++	mcu->wake = wake;
 +
 +	mcu->edev = devm_extcon_dev_allocate(dev, sy108_extcon_cable);
 +	if (IS_ERR(mcu->edev))

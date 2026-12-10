@@ -15,7 +15,7 @@
 
 本仓库内的 `components/`、`packages/` 与 `integration/kernel/` 直接由本地源码树参与构建；内核源码通过 `manifests/kernel.json` 锁定上游仓库、标签与平台补丁。更新内核时，保持 `manifests/kernel.json` 中的 `version`、上游标签和提交、平台补丁路径、归档名及 `tree_sha256` 一致；导出目录和 OpenWrt 内核版本由 `version` 派生。`tools/build/kernel-source.py` 导出锁定提交并校验归档，同时更新构建树的 `LINUX_KERNEL_HASH`。
 
-Linux v7.4 的合并以官方 v7.4-rc6 为基线：`bootstrap.py` 浅拉取该标签，在其上应用 `integration/kernel/sy108-7.4-platform.patch`（由本地内核树的 `git diff --binary` 生成），并提交为单个平台提交后导出归档，不携带 7.3 时期的板级补丁系列。原厂 `sy108_mcu` 驱动（含 `/dev/sy108_mcu` LDROM IAP 通道、extcon 角色上报、IIO ADC 以及通过 GPIO70/71 的复位/唤醒时序）已直接进入内核树。平台补丁同时也是一份可独立推送的内核仓库快照。
+Linux v7.4 的合并以官方 v7.4-rc6 为基线：`bootstrap.py` 浅拉取该标签，在其上应用 `integration/kernel/sy108-7.4-platform.patch`（由本地内核树的 `git diff --binary` 生成），并提交为单个平台提交后导出归档，不携带 7.3 时期的板级补丁系列。原厂 `sy108_mcu` 驱动（含 `/dev/sy108_mcu` LDROM IAP 通道、extcon 角色上报、IIO ADC 以及通过 GPIO70/71 的复位/唤醒时序）已直接进入内核树。进入 IAP 时（`SY108_MCU_IOC_IAP_ENTER`）驱动会先对 GPIO70 打 50ms 复位脉冲再发送 LDROM 跳转命令——LDROM 仅在复位释放后打开监听窗口，没有该脉冲时长时间运行的 AP 无法进行 IAP 备份/刷写。平台补丁同时也是一份可独立推送的内核仓库快照。
 
 ## 单树双配置构建
 
