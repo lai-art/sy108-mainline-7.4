@@ -473,10 +473,11 @@ J *notify_config_sections(void)
 
 static int uci_lookup(struct uci_context *ctx, const char *command, struct uci_ptr *ptr)
 {
+	/* uci_lookup_ptr tokenizes the string in place; work on a copy. */
+	char buffer[192];
+	snprintf(buffer, sizeof(buffer), "%s", command);
 	memset(ptr, 0, sizeof(*ptr));
-	if (uci_parse_ptr(ctx, ptr, command))
-		return -1;
-	return uci_lookup_ptr(ctx, ptr) ? -1 : 0;
+	return uci_lookup_ptr(ctx, ptr, buffer, true) ? -1 : 0;
 }
 
 static int uci_option_set(struct uci_context *ctx, const char *section, const char *name,
@@ -559,7 +560,7 @@ int notify_config_delete(const char *section)
 	if (!uci_load(ctx, "udx-notify", &package)) {
 		struct uci_ptr ptr = {0};
 		snprintf(buffer, sizeof(buffer), "udx-notify.%s", section);
-		if (!uci_parse_ptr(ctx, &ptr, buffer) && !uci_lookup_ptr(ctx, &ptr) && ptr.s)
+		if (!uci_lookup_ptr(ctx, &ptr, buffer, true) && ptr.s)
 			rc = uci_delete(ctx, &ptr) ? -1 : 0;
 		else
 			rc = 0; /* Absent section counts as deleted. */
