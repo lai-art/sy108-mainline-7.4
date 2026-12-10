@@ -2,11 +2,14 @@
 #include "cellular.h"
 #include <ctype.h>
 #include <errno.h>
+#include <libubus.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+
+static void sms_event_ring_emit(void);
 
 static J *load(void)
 {
