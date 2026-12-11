@@ -17,6 +17,22 @@ from workspace import PROJECT, OPENWRT, LINUX, IMAGE, docker, run
 def checkout(url, commit, destination, ref=None):
     if destination.exists():
         subprocess.run(['git', '-C', str(destination), 'cat-file', '-e', commit + '^{commit}'], check=True)
+        head = subprocess.check_output(
+            ['git', '-C', str(destination), 'rev-parse', 'HEAD^{commit}'], text=True
+        ).strip()
+        if head != commit:
+            ancestor = subprocess.run(
+                ['git', '-C', str(destination), 'merge-base', '--is-ancestor', commit, 'HEAD']
+            ).returncode == 0
+            if not ancestor:
+                raise SystemExit(
+                    f'Existing checkout {destination} is at {head}, not pinned commit {commit}'
+                )
+            status = subprocess.check_output(
+                ['git', '-C', str(destination), 'status', '--porcelain'], text=True
+            ).strip()
+            if status:
+                raise SystemExit(f'Existing checkout {destination} has uncommitted changes')
         return
     destination.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(['git', 'init', str(destination)], check=True)
@@ -43,6 +59,11 @@ def apply_platform(kernel):
     if not patch_rel:
         return
     patch = PROJECT / patch_rel
+    expected = kernel.get('platform_patch_sha256')
+    if expected:
+        actual = hashlib.sha256(patch.read_bytes()).hexdigest()
+        if actual != expected:
+            raise SystemExit(f'Kernel platform patch checksum mismatch: {actual}')
     applied = subprocess.run(
         ['git', '-C', str(LINUX), 'apply', '--reverse', '--check', str(patch)],
         stdout=subprocess.DEVNULL,

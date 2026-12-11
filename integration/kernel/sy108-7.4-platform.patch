@@ -9627,7 +9627,7 @@ new file mode 100644
 index 0000000000..21c0f7dda5
 --- /dev/null
 +++ b/drivers/iio/adc/sy108-mcu.c
-@@ -0,0 +1,1720 @@
+@@ -0,0 +1,1742 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * SY108 board CS32G020 MCU serdev driver (UART @ 115200 8N1).
@@ -9723,6 +9723,7 @@ index 0000000000..21c0f7dda5
 +	/* IAP raw transfer state (guarded by command_lock + rx_lock) */
 +	bool in_iap;
 +	bool iap_waiting;
++	bool iap_overflow;
 +	struct file *iap_owner;
 +	u8 iap_ring[4096];
 +	unsigned int iap_head;
@@ -9824,6 +9825,7 @@ index 0000000000..21c0f7dda5
 +		return ret;
 +	if ((size_t)ret != len)
 +		return -EIO;
++	/* Linux 7.4 declares wait_until_sent() as void. */
 +	serdev_device_wait_until_sent(serdev, timeout_jiffies);
 +	return 0;
 +}
@@ -10066,6 +10068,13 @@ index 0000000000..21c0f7dda5
 +			if ((mcu->iap_tail - mcu->iap_head) < sizeof(mcu->iap_ring))
 +				mcu->iap_ring[mcu->iap_tail++ & (sizeof(mcu->iap_ring) - 1)] =
 +					data[n];
++			else {
++				mcu->iap_overflow = true;
++				mcu->bad_frames++;
++				mcu->iap_waiting = false;
++				complete(&mcu->iap_done);
++				break;
++			}
 +		}
 +		if (mcu->iap_waiting &&
 +		    (mcu->iap_tail - mcu->iap_head) >= mcu->iap_expected) {
@@ -10800,6 +10809,14 @@ index 0000000000..21c0f7dda5
 +		if (xfer.tx_len > 0) {
 +			mcu->iap_head = 0;
 +			mcu->iap_tail = 0;
++			mcu->iap_overflow = false;
++		}
++		if (mcu->iap_overflow) {
++			mcu->iap_overflow = false;
++			spin_unlock_irqrestore(&mcu->rx_lock, flags);
++			mutex_unlock(&mcu->command_lock);
++			dev_warn_ratelimited(&mcu->serdev->dev, "IAP RX ring overflow; transfer rejected\\n");
++			return -ENOSPC;
 +		}
 +		avail = mcu->iap_tail - mcu->iap_head;
 +		memset(xfer.rx_data, 0, sizeof(xfer.rx_data));
@@ -10838,12 +10855,18 @@ index 0000000000..21c0f7dda5
 +
 +		spin_lock_irqsave(&mcu->rx_lock, flags);
 +		mcu->iap_waiting = false;
++		if (mcu->iap_overflow) {
++			mcu->iap_overflow = false;
++			ret = -ENOSPC;
++		}
 +		while (drained < xfer.expected_rx_len &&
 +		       mcu->iap_head != mcu->iap_tail)
 +			xfer.rx_data[drained++] =
 +				mcu->iap_ring[mcu->iap_head++ & (sizeof(mcu->iap_ring) - 1)];
 +		xfer.actual_rx_len = drained;
 +		spin_unlock_irqrestore(&mcu->rx_lock, flags);
++		if (ret == -ENOSPC)
++			dev_warn_ratelimited(&mcu->serdev->dev, "IAP RX ring overflow; transfer rejected\\n");
 +		mutex_unlock(&mcu->command_lock);
 +
 +		if (copy_to_user(uarg, &xfer, sizeof(xfer)))
@@ -18521,7 +18544,7 @@ new file mode 100644
 index 0000000000..e1dad82ee1
 --- /dev/null
 +++ b/drivers/remoteproc/udx710-modem.c
-@@ -0,0 +1,324 @@
+@@ -0,0 +1,326 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/* UDX710 modem subsystem: load every raw image before releasing any core. */
 +#include <linux/delay.h>
@@ -18736,6 +18759,7 @@ index 0000000000..e1dad82ee1
 +	for (i = 0; i < MODEM_CORES; i++) {
 +		ret = modem_start_core(m, i);
 +		if (ret) {
++			dev_err(&rproc->dev, "modem core %u failed to start: %d\n", i, ret);
 +			/* A partial release is not a running modem subsystem. */
 +			int hold_ret = modem_hold(rproc);
 +
@@ -18825,6 +18849,7 @@ index 0000000000..e1dad82ee1
 +		return ret;
 +	rproc->auto_boot = false;
 +	rproc->recovery_disabled = true;
++	dev_info(dev, "automatic modem recovery disabled; reboot required after CP failure\n");
 +	platform_set_drvdata(pdev, rproc);
 +	return devm_rproc_add(dev, rproc);
 +}

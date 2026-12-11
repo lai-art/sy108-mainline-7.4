@@ -24,6 +24,34 @@ def export_kernel():
     ).strip()
     if lock.get("commit") and commit != lock["commit"]:
         raise SystemExit(f"Missing locked Linux commit {lock['commit']}")
+    if not lock.get("commit"):
+        base = lock.get("upstream_commit")
+        if not base:
+            raise SystemExit("Kernel manifest must pin upstream_commit or commit")
+        parent = subprocess.check_output(
+            ["git", "-C", str(LINUX), "rev-parse", f"{commit}^{{commit}}^"],
+            text=True,
+        ).strip()
+        if parent != base:
+            raise SystemExit(
+                f"Expected platform kernel commit directly on {base}, found parent {parent}"
+            )
+        patch_rel = lock.get("platform_patch")
+        if not patch_rel:
+            raise SystemExit("Kernel manifest must identify the platform patch")
+        patch = PROJECT / patch_rel
+        expected_patch = lock.get("platform_patch_sha256")
+        if expected_patch:
+            actual_patch = hashlib.sha256(patch.read_bytes()).hexdigest()
+            if actual_patch != expected_patch:
+                raise SystemExit(f"Kernel platform patch checksum mismatch: {actual_patch}")
+        applied = subprocess.run(
+            ["git", "-C", str(LINUX), "apply", "--reverse", "--check", str(patch)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode == 0
+        if not applied:
+            raise SystemExit("Pinned platform kernel patch is not present in the source tree")
     archive = lock.get("archive") or f"linux-{version}-sy108-{commit[:12]}.tar.gz"
     dest = DOWNLOADS / archive
     dest.parent.mkdir(parents=True, exist_ok=True)

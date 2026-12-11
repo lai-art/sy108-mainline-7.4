@@ -3,6 +3,7 @@
   "upstream_tag": "v7.4-rc6",
   "upstream_commit": "292ac9b693fa0ccb541abb54c60a8507507ce364",
   "platform_patch": "integration/kernel/sy108-7.4-platform.patch",
+  "platform_patch_sha256": "689f00e3a26ab312f6782fbeeaf1b203a879ad54606f4002be70901e872ace0f",
   "archive": "linux-7.4.0-sy108.tar.gz",
   "version": "7.4.0",
   "tree_sha256": "a5e89fbe53c0ba6f36e35b9b0133cf2513437941905678d84238f9a0febd7f3a"
