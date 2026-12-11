@@ -31,9 +31,10 @@ define Build/Compile
 endef
 
 define Package/udx-notify/install
-	$(INSTALL_DIR) $(1)
-	$(CP) $(PKG_BUILD_DIR)/packages/udx-notify/files/. $(1)/
-	$(INSTALL_DIR) $(1)/usr/sbin
+	$(INSTALL_DIR) $(1)/usr/sbin $(1)/etc/init.d $(1)/etc/config $(1)/etc/uci-defaults
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/bin/udx-notifyd $(1)/usr/sbin/
+	$(INSTALL_BIN) $(PKG_BUILD_DIR)/packages/udx-notify/files/etc/init.d/udx-notify $(1)/etc/init.d/
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/packages/udx-notify/files/etc/config/udx-notify $(1)/etc/config/
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/packages/udx-notify/files/etc/uci-defaults/90-udx-notify $(1)/etc/uci-defaults/
 endef
 $(eval $(call BuildPackage,udx-notify))

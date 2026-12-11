@@ -21,6 +21,11 @@
 #define TICK_SECONDS 30
 #define PROCESSED_MAX 2000
 
+#ifndef container_of
+#define container_of(ptr, type, member) \
+	((type *)((char *)(ptr) - offsetof(type, member)))
+#endif
+
 struct daemon {
 	struct ubus_auto_conn bus;
 	struct uloop_timeout tick;
@@ -177,7 +182,7 @@ static void check_baseband(char *previous, size_t size)
 
 static void tick(struct uloop_timeout *timeout)
 {
-	struct daemon *daemon = (struct daemon *)timeout;
+	struct daemon *daemon = container_of(timeout, struct daemon, tick);
 	bool first = !booted;
 	booted = true;
 	process_sms_ring();
