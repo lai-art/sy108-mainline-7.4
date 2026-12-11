@@ -9825,8 +9825,9 @@ index 0000000000..21c0f7dda5
 +		return ret;
 +	if ((size_t)ret != len)
 +		return -EIO;
-+	ret = serdev_device_wait_until_sent(serdev, timeout_jiffies);
-+	return ret < 0 ? ret : 0;
++	/* Linux 7.4 declares wait_until_sent() as void. */
++	serdev_device_wait_until_sent(serdev, timeout_jiffies);
++	return 0;
 +}
 +
 +static int sy108_request_timeout(struct sy108_mcu *mcu, u8 minor,
