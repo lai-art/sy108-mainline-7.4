@@ -159,6 +159,15 @@ return view.extend({
 			};
 			return o;
 		}
+		/* Buttons on plain form sections (no tabs) must use option(), not
+		 * taboption(); taboption throws for undeclared tabs. */
+		function sectionButton(sec, key, label, fn) {
+			var o = sec.option(form.Button, key, label);
+			o.inputtitle = label;
+			o.inputstyle = 'action';
+			o.onclick = fn;
+			return o;
+		}
 		embed('console', '_tasks', taskTable.node);
 		embed('runlog', '_runlog', logTable.node);
 		action('runlog', '_refresh', _('Refresh'), function() {
@@ -214,7 +223,7 @@ return view.extend({
 			tf.option(form.Value, 'reboot_delay', _('Reboot delay (s)'));
 		tRebootDelay.datatype = 'range(0,60)';
 		tRebootDelay.depends('action', 'reboot_device');
-		action('task_form', '_save_task', _('Save task'), function() {
+		sectionButton(tf, '_save_task', _('Save task'), function() {
 			var id = taskId.formvalue('task_form');
 			var args = {
 				id : id === 'new' ? (newTaskId.formvalue('task_form') ||
@@ -235,7 +244,7 @@ return view.extend({
 			};
 			return udx.notifyCall('task_save', args).then(reloadPage);
 		});
-		action('task_form', '_delete_task', _('Delete task'), function() {
+		sectionButton(tf, '_delete_task', _('Delete task'), function() {
 			var id = taskId.formvalue('task_form');
 			if (id === 'new')
 				throw new Error(_('Select an existing task first'));

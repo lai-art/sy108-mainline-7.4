@@ -16,6 +16,7 @@
 #include <sys/stat.h>
 #include <syslog.h>
 #include <time.h>
+#include <ucontext.h>
 #include <unistd.h>
 
 #define TICK_SECONDS 30
@@ -25,6 +26,37 @@
 #define container_of(ptr, type, member) \
 	((type *)((char *)(ptr) - offsetof(type, member)))
 #endif
+
+/* Crash diagnostics: print signal/addr/pc then hold so /proc/<pid>/maps
+ * can be captured from outside to identify the faulting module. */
+static void crash_handler(int sig, siginfo_t *si, void *ctx)
+{
+	ucontext_t *uc = ctx;
+	unsigned long pc = 0;
+	char buf[128];
+	int n;
+	if (uc)
+		pc = (unsigned long)uc->uc_mcontext.pc;
+	n = snprintf(buf, sizeof(buf), "CRASH sig=%d addr=%p pc=0x%lx\n",
+		     sig, si ? si->si_addr : NULL, pc);
+	write(2, buf, (size_t)n);
+	syslog(LOG_ERR, "CRASH sig=%d addr=%p pc=0x%lx", sig,
+	       si ? si->si_addr : NULL, pc);
+	for (;;)
+		pause();
+}
+
+static void crash_install(void)
+{
+	struct sigaction sa;
+	memset(&sa, 0, sizeof(sa));
+	sa.sa_sigaction = crash_handler;
+	sa.sa_flags = SA_SIGINFO;
+	sigaction(SIGSEGV, &sa, NULL);
+	sigaction(SIGBUS, &sa, NULL);
+	sigaction(SIGILL, &sa, NULL);
+	sigaction(SIGFPE, &sa, NULL);
+}
 
 struct daemon {
 	struct ubus_auto_conn bus;
@@ -185,8 +217,11 @@ static void tick(struct uloop_timeout *timeout)
 	struct daemon *daemon = container_of(timeout, struct daemon, tick);
 	bool first = !booted;
 	booted = true;
+	syslog(LOG_INFO, "tick: enter first=%d", first);
 	process_sms_ring();
+	syslog(LOG_INFO, "tick: ring done");
 	engine_queue_process();
+	syslog(LOG_INFO, "tick: queue done");
 	char previous[8] = "";
 	J *state = read_json(NOTIFY_STATE, 256 * 1024);
 	if (state) {
@@ -196,6 +231,7 @@ static void tick(struct uloop_timeout *timeout)
 		json_object_put(state);
 	}
 	check_baseband(previous, sizeof(previous));
+	syslog(LOG_INFO, "tick: baseband done");
 	state = read_json(NOTIFY_STATE, 256 * 1024);
 	if (state) {
 		string(state, "baseband", previous);
@@ -204,9 +240,12 @@ static void tick(struct uloop_timeout *timeout)
 		atomic_json(NOTIFY_STATE, state, false);
 		json_object_put(state);
 	}
+	syslog(LOG_INFO, "tick: state done");
 	if (first)
 		system_event("boot", "设备已启动");
+	syslog(LOG_INFO, "tick: boot event done");
 	automation_tick(true);
+	syslog(LOG_INFO, "tick: automation done");
 	if (running)
 		uloop_timeout_set(&daemon->tick, TICK_SECONDS * 1000);
 }
@@ -459,6 +498,7 @@ int main(void)
 	umask(0077);
 	openlog("udx-notify", LOG_PID, LOG_DAEMON);
 	signal(SIGPIPE, SIG_IGN);
+	crash_install();
 	if (mkdir_private("/etc/udx-notify") < 0)
 		syslog(LOG_WARNING, "state dir: %s", notify_error);
 

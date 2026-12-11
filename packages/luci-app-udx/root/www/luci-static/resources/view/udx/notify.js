@@ -246,6 +246,15 @@ return view.extend({
 			};
 			return o;
 		}
+		/* Buttons on plain form sections (no tabs) must use option(), not
+		 * taboption(); taboption throws for undeclared tabs. */
+		function sectionButton(sec, key, label, fn) {
+			var o = sec.option(form.Button, key, label);
+			o.inputtitle = label;
+			o.inputstyle = 'action';
+			o.onclick = fn;
+			return o;
+		}
 		embed('channels', '_channels', channelTable.node);
 		embed('rules', '_rules', ruleTable.node);
 		embed('logs', '_logs', logTable.node);
@@ -417,17 +426,17 @@ return view.extend({
 			});
 			return args;
 		}
-		action('channel_form', '_save_channel', _('Save channel'), function() {
+		sectionButton(cf, '_save_channel', _('Save channel'), function() {
 			return udx.notifyCall('channel_save', channelArgs()).then(reloadPage);
 		});
-		action('channel_form', '_test_channel', _('Send test'), function() {
+		sectionButton(cf, '_test_channel', _('Send test'), function() {
 			return udx.notifyCall('channel_test', channelArgs()).then(function(r) {
 				if (r && r.ok === '0')
 					throw new Error(r.error || _('Test failed'));
 				return r;
 			});
 		});
-		action('channel_form', '_delete_channel', _('Delete channel'), function() {
+		sectionButton(cf, '_delete_channel', _('Delete channel'), function() {
 			var id = channelId.formvalue('channel_form');
 			if (id === 'new')
 				throw new Error(_('Select an existing channel first'));
@@ -502,7 +511,7 @@ return view.extend({
 		var rQEnd = rf.option(form.Value, 'quiet_end', _('Quiet end'));
 		rQEnd.placeholder = '08:00';
 		rQEnd.depends('quiet_enabled', '1');
-		action('rule_form', '_save_rule', _('Save rule'), function() {
+		sectionButton(rf, '_save_rule', _('Save rule'), function() {
 			var id = ruleId.formvalue('rule_form');
 			var args = {
 				id : id === 'new' ? (newRuleId.formvalue('rule_form') ||
@@ -528,7 +537,7 @@ return view.extend({
 			};
 			return udx.notifyCall('rule_save', args).then(reloadPage);
 		});
-		action('rule_form', '_delete_rule', _('Delete rule'), function() {
+		sectionButton(rf, '_delete_rule', _('Delete rule'), function() {
 			var id = ruleId.formvalue('rule_form');
 			if (id === 'new')
 				throw new Error(_('Select an existing rule first'));
